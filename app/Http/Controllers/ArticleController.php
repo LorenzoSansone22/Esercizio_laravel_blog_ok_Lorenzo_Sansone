@@ -16,16 +16,25 @@ class ArticleController extends Controller
 
     public function create()
     {
-        $tags = Tag::all(); 
+        $tags = Tag::all();
         return view('articles.create', compact('tags'));
     }
 
     public function store(Request $request)
     {
-        $article = Article::create($request->only('title', 'content'));
-        
-    
-        $article->tags()->attach($request->tags);
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'content' => ['required', 'string'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['integer', 'exists:tags,id'],
+        ]);
+
+        $article = Article::create([
+            'title' => $validated['title'],
+            'content' => $validated['content'],
+        ]);
+
+        $article->tags()->attach($validated['tags'] ?? []);
 
         return redirect()->route('articles.index');
     }
@@ -43,10 +52,19 @@ class ArticleController extends Controller
 
     public function update(Request $request, Article $article)
     {
-        $article->update($request->only('title', 'content'));
-        
-    
-        $article->tags()->sync($request->tags);
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'content' => ['required', 'string'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['integer', 'exists:tags,id'],
+        ]);
+
+        $article->update([
+            'title' => $validated['title'],
+            'content' => $validated['content'],
+        ]);
+
+        $article->tags()->sync($validated['tags'] ?? []);
 
         return redirect()->route('articles.index');
     }
